@@ -24,8 +24,26 @@ body {
 
 .toolbar {
     display: flex;
-    justify-content: flex-end;
+    justify-content: flex-between;
+       align-items: center;
+       gap: 15px;
     padding: 10px 0;
+       flex-wrap: wrap;
+}
+
+#truckSelect {
+       margin-left: auto;
+    width: 220px;
+    padding: 10px;
+    font-size: 16px;
+}
+
+#searchInput {
+       width: 300px;
+       padding: 10px;
+       font-size: 16px;
+       border: 1px solid #ccc;
+       border-radius: 6px;
 }
 
 select {
@@ -44,13 +62,13 @@ select {
 .content {
     display: flex;
     gap: 20px;
+    align-items: stretch;
 }
 
 /* IMAGE */
 .image-box {
     background: white;
     width: 400px;
-    height: calc(100vh - 200px);
     padding: 15px;
     border-radius: 10px;
     box-shadow: 0 2px 10px rgba(0,0,0,0.1);
@@ -130,7 +148,7 @@ select {
 }
 
 .tools-list {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1fr;
 }
 
 .box-item {
@@ -164,6 +182,20 @@ select {
     }
 }
 
+button {
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: #0b3d2e;
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+button:hover {
+    background: #145c45;
+}
+
 </style>
 
 <!----------------TITLE PART--------------------------------------------------------->
@@ -171,11 +203,17 @@ select {
 
 <body>
 
-<div class="header">Local Delivery Trucks & Equipments</div>
+<div class="header">JPL Delivery Trucks & Equipments</div>
 
 <!----------------SCROLL / DROPDWON PART--------------------------------------------->
 
 <div class="toolbar">
+       <input
+	type="text"
+	id="searchInput"
+	placeholder="Search Driver or Helper..."
+	onkeyup="searchTruck()"
+       >
     <select id="truckSelect" onchange="showTruck()">
         <option value="">Select Truck</option>
     </select>
@@ -232,11 +270,25 @@ select {
                 </div>
 
 		<div class="field">
-		        <div class="label">Renewal Date</div>
+		    <div class="label">Renewal Date</div>
 		    <div class="value" id="rdValue">---</div>
-            </div>
+                  </div>
 
-        </div>
+             </div>
+
+	     <div class="row">
+
+    		<div class="field">
+        	     <div class="label">Trailer Plate Number</div>
+        	     <div class="value" id="trailerValue">---</div>
+    	    	</div>
+
+    		<div class="field">
+        	     <div class="label">Driver Contact Number</div>
+        	     <div class="value" id="contactValue">---</div>
+    		</div>
+
+	     </div>
 
 <div class="divider"></div>
 
@@ -265,13 +317,37 @@ select {
                     <div class="box-item" id="tool6">---</div>
                     <div class="box-item" id="tool7">---</div>
                     <div class="box-item" id="tool8">---</div>
+                    <div class="box-item" id="tool9">---</div>
+                    <div class="box-item" id="tool10">---</div>
+                    <div class="box-item" id="tool11">---</div>
+                    <div class="box-item" id="tool12">---</div>
                 </div>
             </div>
 
         </div>
 
+    <div class="divider"></div>
+
+<!----------------HELPERS AND TOOLS SECTION---------------------------------------------------->
+
+        <div class="details-box">
+
+            <div class="box-title-left">Documents</div>
+
+            <div class="row">
+
+                <button onclick="openDoc('or')">View OR</button>
+                <button onclick="openDoc('cr')">View CR</button>
+                <button onclick="openDoc('other')">Other Docs</button>
+
+            </div>
+
+        </div>
     </div>
+    
 </div>
+
+
 
 <script>
 
@@ -299,7 +375,12 @@ fetch(url)
             driver: row["DRIVER"],
             dl: row["DL RESTRICTION"],
             rd: row["RENEWAL DATE"],
+	        trailer: row["TRAILER PLATE"],
+	        contact: row["DRIVER CONTACT"],
             img: row["IMAGE LINK"],
+            orLink: row["OR LINK"],
+            crLink: row["CR LINK"],
+            otherLink: row["OTHER DOCS LINK"],
 
             helpers: [
                 row["HELPER 1"],
@@ -346,78 +427,174 @@ function showTruck() {
     document.getElementById("typeValue").innerText = d.type;
     document.getElementById("driverValue").innerText = d.driver;
     document.getElementById("dlValue").innerText = d.dl;
+    document.getElementById("trailerValue").innerText =d.trailer || "---";
+    document.getElementById("contactValue").innerText =d.contact || "---";
 
-    let rdBox = document.getElementById("rdValue");
+    // ---------------- HELPERS ----------------
 
-    // DEFAULT STYLE
-    rdBox.style.color = "black";
-    rdBox.style.fontWeight = "bold";
+    for (let i = 0; i < 4; i++) {
+    document.getElementById(`helper${i+1}`).innerText =
+        d.helpers[i] || "---";
+    }
 
-    // SHOW DATE
-    rdBox.innerHTML = d.rd;
+// ---------------- TOOLS ----------------
+    for (let i = 0; i < 12; i++) {
+        document.getElementById(`tool${i+1}`).innerText =
+            d.tools[i] || "---";
+    }
 
-    // GET CURRENT DATE
-    let today = new Date();
 
-    let currentYear = today.getFullYear();
+let rdBox = document.getElementById("rdValue");
+rdBox.style.color = "black";
+rdBox.style.fontWeight = "bold";
+
+let rdRaw = d.rd || "";
+rdBox.innerHTML = rdRaw;
+
+if (!rdRaw) return;
+
+let today = new Date();
+today.setHours(0,0,0,0);
+
+// ---------------- FORMAT 1: 3/1/2023 ----------------
+if (rdRaw.includes("/")) {
+
+    let parts = rdRaw.split("/");
+
+    if (parts.length === 3) {
+
+        let month = parseInt(parts[0]) - 1;
+        let day = parseInt(parts[1]);
+        let year = parseInt(parts[2]);
+
+        let rdDate = new Date(year, month, day);
+        rdDate.setHours(0,0,0,0);
+        
+        let today = new Date();
+        today.setHours(0,0,0,0);
+
+        let diffTime = rdDate - today;
+        let diffDays = diffTime / (1000 * 60 * 60 * 24);
+
+        // EXPIRED
+        if (diffDays < 0) {
+            rdBox.innerHTML =
+                rdRaw + ' <span style="color:red;font-weight:bold;">EXPIRED</span>';
+        }
+
+        // 30-DAY WARNING
+        else if (diffDays <= 30) {
+            rdBox.innerHTML =
+                rdRaw + ' <span style="color:red;font-weight:bold;">!</span>';
+        }
+
+    }
+}
+
+// ---------------- FORMAT 2: "Mar 2023" ----------------
+// ---------------- FORMAT 2: "Jun 2026" ----------------
+else {
 
     let months = ["Jan","Feb","Mar","Apr","May","Jun",
                   "Jul","Aug","Sep","Oct","Nov","Dec"];
 
-    let currentMonth = months[today.getMonth()];
+    let parts = rdRaw.split(" ");
 
-    // SPLIT RENEWAL DATE
-    let rdParts = d.rd.split(" ");
+    if (parts.length === 2) {
 
-    let rdYear = parseInt(rdParts[0]);
-    let rdMonth = rdParts[1];
+        let rdMonth = parts[0];
+        let rdYear = parseInt(parts[1]);
 
-    // IF CURRENT MONTH = RENEWAL MONTH
-    if(currentYear === rdYear && currentMonth === rdMonth){
+        let monthIndex = months.indexOf(rdMonth);
 
-        rdBox.innerHTML =
-        d.rd + ' <span style="color:red;font-weight:bold;">!</span>';
+        // last day of expiry month
+        let rdDate = new Date(rdYear, monthIndex + 1, 0);
+        rdDate.setHours(0,0,0,0);
 
-    }
+        let diffTime = rdDate - today;
+        let diffDays = diffTime / (1000 * 60 * 60 * 24);
 
-    // EXPIRED
-    else if(
-        currentYear > rdYear ||
-        (currentYear === rdYear &&
-        months.indexOf(currentMonth) > months.indexOf(rdMonth))
-    ){
+        // EXPIRED
+        if (diffDays < 0) {
 
-        rdBox.innerHTML =
-        d.rd + ' <span style="color:red;font-weight:bold;">EXPIRED</span>';
-
-    }
-
-    // SHOW/HIDE HELPERS + TOOLS
-    if (d.category === "equipment") {
-
-        document.getElementById("helperToolsSection").style.display = "none";
-
-    } else {
-
-        document.getElementById("helperToolsSection").style.display = "flex";
-
-        // LOAD HELPERS
-        for(let i = 0; i < 4; i++) {
-
-            document.getElementById("helper" + (i + 1)).innerText =
-            d.helpers[i] || "";
+            rdBox.innerHTML =
+                rdRaw + ' <span style="color:red;font-weight:bold;">EXPIRED</span>';
 
         }
 
-        // LOAD TOOLS
-        for(let i = 0; i < 8; i++) {
+        // 30 DAY WARNING
+        else if (diffDays <= 30) {
 
-            document.getElementById("tool" + (i + 1)).innerText =
-            d.tools[i] || "";
+            rdBox.innerHTML =
+                rdRaw + ' <span style="color:red;font-weight:bold;">!</span>';
 
         }
-
     }
+}
+}
+
+function searchTruck() {
+       let keyword =
+       document.getElementById("searchInput")
+       .value
+    .toLowerCase();
+
+       let select =
+    document.getElementById("truckSelect");
+
+       // RESET DROPDOWN
+    select.innerHTML =
+    '<option value="">Select Truck</option>';
+
+       // LOOP DATABASE
+    for(let plate in data){
+	let d = data[plate];
+	// SEARCHABLE FIELDS
+        let searchableText = `
+	       ${plate}
+            ${d.driver}
+            ${(d.helpers || []).join(" ")}
+	`.toLowerCase();
+
+        // MATCH FOUND
+        if(searchableText.includes(keyword)){
+	       let option =
+            	document.createElement("option");
+	      
+	        option.value = plate;
+            option.textContent = plate;
+
+	       select.appendChild(option);
+
+	}
+
+       }
+       // AUTO SELECT (ONLY AFTER LOOP FINISHES)
+    if (select.options.length === 2) {
+        select.selectedIndex = 1;
+        showTruck();
+    }
+}
+
+function openDoc(type) {
+
+    let plate = document.getElementById("truckSelect").value;
+    let d = data[plate];
+
+    if (!d) return;
+
+    let url = "";
+
+    if (type === "or") url = d.orLink;
+    if (type === "cr") url = d.crLink;
+    if (type === "other") url = d.otherLink;
+
+    if (!url) {
+        alert("No document available.");
+        return;
+    }
+
+    window.open(url, "_blank");
 
 }
 
